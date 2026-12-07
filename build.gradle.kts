@@ -1,5 +1,9 @@
 plugins {
     alias(libs.plugins.android.library)
+    // Puts Kotlin 2.4.20 on the classpath for the standalone build. Without it,
+    // AGP's built-in Kotlin (2.2) compiles this module and cannot read core,
+    // which is built with 2.4. The other modules get it from kotlin.compose.
+    alias(libs.plugins.kotlin.android) apply false
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
     id("maven-publish")
     id("signing")
@@ -108,7 +112,7 @@ afterEvaluate {
                     description.set(libraryDescription)
                     url.set(
                         project.findProperty("libraryUrl") as String?
-                            ?: "https://github.com/MapConductor/android-sdk",
+                            ?: "https://github.com/MapConductor/android-vectorstyle",
                     )
 
                     licenses {
@@ -127,11 +131,12 @@ afterEvaluate {
                     }
 
                     scm {
-                        connection.set("scm:git:git://github.com/MapConductor/android-sdk.git")
-                        developerConnection.set("scm:git:ssh://github.com:MapConductor/android-sdk.git")
+                        connection.set("scm:git:git://github.com/MapConductor/android-vectorstyle.git")
+                        developerConnection
+                            .set("scm:git:ssh://github.com:MapConductor/android-vectorstyle.git")
                         url.set(
                             project.findProperty("scmUrl") as String?
-                                ?: "https://github.com/MapConductor/android-sdk.git",
+                                ?: "https://github.com/MapConductor/android-vectorstyle.git",
                         )
                     }
                 }
@@ -145,6 +150,16 @@ afterEvaluate {
         if (!signingKey.isNullOrEmpty() && !signingPassword.isNullOrEmpty()) {
             useInMemoryPgpKeys(signingKey, signingPassword)
             sign(publishing.publications["release"])
+        }
+    }
+
+    // Standalone build only: inside android-sdk the root project configures nmcp.
+    if (project == rootProject) {
+        nmcp {
+            publishAllPublicationsToCentralPortal {
+                username.set(findProperty("ossrh_username") as String? ?: System.getenv("OSSRH_USERNAME") ?: "")
+                password.set(findProperty("ossrh_password") as String? ?: System.getenv("OSSRH_PASSWORD") ?: "")
+            }
         }
     }
 }
